@@ -534,7 +534,7 @@ function details(divID, uri) { //build the web page content
                         </div>`);
                 
                 let mapCheckArr = jsonData.results.bindings.map(a => [a.p.value, a.o.value]);
-                if (mapCheckArr.find(b => b[1] == 'https://data.geoscience.earth/ncl/geoera/hike/faults')) {
+                if (mapCheckArr.find(b => b[1] == 'https://voc.europe-geology.eu/hike/faults')) {
                     if (mapCheckArr.find(c => c[0] == 'http://www.w3.org/2004/02/skos/core#topConceptOf') == undefined) {
                         console.log('OK');
                         $('#appsInsert').append(`<a href="hike_map.html?uri=${uri}" title="HIKE map" target="_blank">
@@ -588,9 +588,9 @@ function createFrontPart(divID, uri, data, props) {
                 case 'prefLabel':
                     //console.log(ul);
                     pL = setUserLang(Array.from(ul).join('|').replace(/  <span class="lang">/g, '@').replace(/<\/span>/g, ''));
-                    html += `<h1 id="prefLabel" class="mt-4${(uri.search('geoscience.earth')<0?` text-muted`:'')}">${pL}</h1>`;
+                    html += `<h1 id="prefLabel" class="mt-4${(uri.search('voc.europe')<0?` text-muted`:'')}">${pL}</h1>`;
 
-                    html += `<p class="${(uri.search('geoscience.earth')<0?' text-muted">':'">')}
+                    html += `<p class="${(uri.search('voc.europe')<0?' text-muted">':'">')}
                         <button
                             title="copy URI to clip board"
                             style="padding: 0; border: none; background: none; color:#3498db;"
@@ -603,7 +603,7 @@ function createFrontPart(divID, uri, data, props) {
                         <span id="uri" style="word-wrap: break-word;">
                             &nbsp;&nbsp;&nbsp;${uri}
                         </span>
-                        ${(uri.search('geoscience.earth')<0?'&nbsp;&nbsp;&nbsp;<a title="external URI" href="' + uri + '"><i class="fas fa-external-link-alt uriImp"></i></a>':'')}
+                        ${(uri.search('voc.europe')<0?'&nbsp;&nbsp;&nbsp;<a title="external URI" href="' + uri + '"><i class="fas fa-external-link-alt uriImp"></i></a>':'')}
                     </p>
                     <hr>`; //console.log(pL);
                     break;
