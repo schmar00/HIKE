@@ -142,7 +142,7 @@
             }
             GROUP BY ?uri`);
 
-        fetch(`https://resource.geolba.ac.at/PoolParty/sparql/geoera?query=${queryDownLoad}&format=application/json`)
+        fetch(`https://resource.geosphere.at/graphdb/repositories/GSEU?query=${queryDownLoad}&Accept=application%2Fsparql-results%2Bjson`)
             .then(res => res.json())
             .then(jsonData => {
 
