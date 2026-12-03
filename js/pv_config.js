@@ -1,4 +1,4 @@
-let ENDPOINT = 'https://resource.geolba.ac.at/PoolParty/sparql/geoera';
+let ENDPOINT = 'https://resource.geosphere.at/graphdb/repositories/GSEU';
 
 function addVocProj(vocProjects) {
 

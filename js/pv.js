@@ -11,6 +11,11 @@ $(document).ready(function () {
 
     insertSearchCard('search_widget'); //inserts search widget only
 
+    $(document).on('click', '.sparql-table-link', function (event) {
+        event.preventDefault();
+        openSparqlTable(this.href, this.title || this.textContent.trim() || 'SPARQL results');
+    });
+
     if (urlParams.has('search')) {
         search(decodeURI(urlParams.get('search')), vocProjects);
 
@@ -49,7 +54,7 @@ function insertVocDesc(vocProjects, divID) { //?????????????????????? SCRIPT üb
                                     SELECT ?cs ?Title ?Desc (COUNT(?c) AS ?count) (SUM(?x) AS ?new)
                                     (GROUP_CONCAT(DISTINCT ?L; separator = "|") as ?topConcepts) ?modified
                                     WHERE { SELECT * {
-                                        VALUES ?cs {<https://data.geoscience.earth/ncl/geoera/hike/faults>}
+                                        VALUES ?cs {<https://voc.europe-geology.eu/hike/faults>}
                                     ?cs a skos:ConceptScheme; skos:hasTopConcept ?tc; dcterms:title ?Title . FILTER(lang(?Title)="en")
                                     OPTIONAL {?cs dcterms:description ?D . FILTER(lang(?D)="en")}
                                     OPTIONAL {?cs dcterms:created ?r}
@@ -64,10 +69,10 @@ function insertVocDesc(vocProjects, divID) { //?????????????????????? SCRIPT üb
                                     }
                                     GROUP BY ?cs ?Title ?Desc ?modified`);
 
-    fetch(ENDPOINT + '?query=' + query + '&format=application/json')
+    fetch(ENDPOINT + '?query=' + query + '&Accept=application%2Fsparql-results%2Bjson')
 
         .then(res => res.json())
-        .then(jsonData => { //console.log(jsonData);
+        .then(jsonData => { console.log(jsonData);
             for (let [key, value] of vocProjects.entries()) {
                 let uri_path = new RegExp(key);
                 jsonData.results.bindings.filter(item => uri_path.test(item.cs.value)).forEach(function (item) {
@@ -90,12 +95,79 @@ function insertVocDesc(vocProjects, divID) { //?????????????????????? SCRIPT üb
                                             &nbsp;&nbsp;&nbsp;
                                             <strong>Created:</strong> ${item.modified.value.split('T')[0]}
                                             &nbsp;&nbsp;&nbsp;
-                                            <strong>Codelist:</strong> <a href="${ENDPOINT}?query=${encodeURIComponent(CODELIST_QUERY.replace(/§/g,item.cs.value))}&format=text/html">HTML</a>
+                                            <strong>Codelist:</strong> <a class="sparql-table-link" target="_blank" href="${ENDPOINT}?query=${encodeURIComponent(CODELIST_QUERY.replace(/§/g,item.cs.value))}&Accept=application%2Fsparql-results%2Bjson">HTML</a>
                                         </p>
                                     </div>
                                 </div>`);
                 });
             }
+        });
+}
+
+function openSparqlTable(url, title) {
+    const resultWindow = window.open('', '_blank');
+    if (!resultWindow) {
+        window.alert('Allow pop-ups to display the codelist.');
+        return;
+    }
+
+    const resultDocument = resultWindow.document;
+    resultDocument.title = title;
+    resultDocument.body.textContent = 'Loading codelist...';
+
+    fetch(url)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`Request failed with status ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            const table = resultDocument.createElement('table');
+            table.setAttribute('border', '1');
+            table.style.borderCollapse = 'collapse';
+
+            const header = table.createTHead().insertRow();
+            data.head.vars.forEach(variable => {
+                const cell = resultDocument.createElement('th');
+                cell.textContent = variable;
+                header.appendChild(cell);
+            });
+
+            const body = table.createTBody();
+            data.results.bindings.forEach(binding => {
+                const row = body.insertRow();
+                data.head.vars.forEach(variable => {
+                    const cell = row.insertCell();
+                    const value = binding[variable] ? binding[variable].value : '';
+                    let link;
+                    try {
+                        link = new URL(value);
+                    } catch {
+                        cell.textContent = value;
+                        return;
+                    }
+
+                    if (link.protocol === 'https:') {
+                        const anchor = resultDocument.createElement('a');
+                        anchor.href = link.href;
+                        anchor.target = '_blank';
+                        anchor.rel = 'noopener noreferrer';
+                        anchor.textContent = value;
+                        cell.appendChild(anchor);
+                    } else {
+                        cell.textContent = value;
+                    }
+                });
+            });
+
+            const heading = resultDocument.createElement('h1');
+            heading.textContent = title;
+            resultDocument.body.replaceChildren(heading, table);
+        })
+        .catch(error => {
+            resultDocument.body.textContent = `Unable to load codelist: ${error.message}`;
+            console.error('Unable to load codelist:', error);
         });
 }
 
@@ -206,7 +278,7 @@ function initSearch() {
                                     }
                                     ORDER BY STRLEN(STR(?L)) ?L`);
 
-    fetch(ENDPOINT + '?query=' + query + '&format=application/json')
+    fetch(ENDPOINT + '?query=' + query + '&Accept=application%2Fsparql-results%2Bjson')
         .then(res => res.json())
         .then(jsonData => {
             const options = {
@@ -272,7 +344,7 @@ function search(searchText, vocProjects) {
                                     ORDER BY ?sort
                                     LIMIT 100`);
 
-    fetch(ENDPOINT + '?query=' + query + '&format=application/json')
+    fetch(ENDPOINT + '?query=' + query + '&Accept=application%2Fsparql-results%2Bjson')
         .then(res => res.json())
         .then(jsonData => { //console.log(jsonData);
             jsonData.results.bindings.forEach(function (a) { // insert project name ${vocProjects.get(a.s.value.split('\/')[3]).acronym}
@@ -418,7 +490,7 @@ function details(divID, uri) { //build the web page content
         GROUP BY ?p ?o
         ORDER BY ?Label`);
 
-    fetch(ENDPOINT + '?query=' + query + '&format=application/json')
+    fetch(ENDPOINT + '?query=' + query + '&Accept=application%2Fsparql-results%2Bjson')
         .then(res => res.json())
         .then(jsonData => {
 
@@ -437,7 +509,7 @@ function details(divID, uri) { //build the web page content
                             width="17" />
                             </span>
                         </a>
-                        <a href="${ENDPOINT}?query=${encodeURIComponent(CONCEPTSLIST_QUERY.replace('§', uri))}&format=text/html" title="HTML list">
+                        <a class="sparql-table-link" target="_blank" href="${ENDPOINT}?query=${encodeURIComponent(CONCEPTSLIST_QUERY.replace('§', uri))}&Accept=application%2Fsparql-results%2Bjson" title="HTML list">
                             <span style="margin-right:15px;">
                                 <i class="far fa-list-alt"></i>
                             </span>
@@ -857,7 +929,7 @@ function provideAll(divID, uri, offset) { //provide all available concepts for n
                                     LIMIT 50
                                     OFFSET ${offset}`);
 
-    fetch(ENDPOINT + '?query=' + query + '&format=application/json')
+    fetch(ENDPOINT + '?query=' + query + '&Accept=application%2Fsparql-results%2Bjson')
         .then(res => res.json())
         .then(jsonData => {
             let a = [];
